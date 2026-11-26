@@ -26,4 +26,4 @@ public final class AdminOrderHandler {
             HttpJson.send(exchange, 200, views.confirmPayment(ApiRouter.id(path.group(1))));
         });
     }
-}
+}//Quản lý đơn hàng phía Admin

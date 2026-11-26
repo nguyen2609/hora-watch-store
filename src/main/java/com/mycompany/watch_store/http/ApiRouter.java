@@ -18,7 +18,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
 /** Exact route matching and a single authentication/error boundary for every endpoint. */
-public final class ApiRouter implements HttpHandler {
+public final class ApiRouter implements HttpHandler {// triển khai interface httphandler
     public enum Access { PUBLIC, AUTHENTICATED, CUSTOMER, ADMIN }
 
     private final List<Route> routes = new ArrayList<>();
@@ -28,25 +28,25 @@ public final class ApiRouter implements HttpHandler {
 
     public ApiRouter(SessionManager sessions, String origin) {
         this.sessions = sessions;
-        URI uri = URI.create(origin);
+        URI uri = URI.create(origin);// chuyển thành url để java đọc từng phần
         if (!("http".equals(uri.getScheme()) || "https".equals(uri.getScheme())) || uri.getHost() == null
                 || uri.getRawUserInfo() != null || uri.getRawQuery() != null || uri.getRawFragment() != null
                 || !(uri.getRawPath().isEmpty() || uri.getRawPath().equals("/"))) {
             throw new IllegalArgumentException("API_ORIGIN must be an HTTP(S) origin without a path.");
-        }
+        }// kiểm tra đường đẫn url có hợp lệ không
         this.origin = uri.getScheme() + "://" + uri.getRawAuthority();
-        authority = uri.getRawAuthority();
+        authority = uri.getRawAuthority();// ghép scheme với authority lại thành đường dẫn
     }
 
     public void add(String method, String pathRegex, Access access, Action action) {
         routes.add(new Route(method, Pattern.compile("^" + pathRegex + "$"), access, action));
-    }
+    }// thêm đường dẫn vào routes
 
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
-            exchange.getResponseHeaders().set("Cache-Control", "no-store");
-            exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+            exchange.getResponseHeaders().set("Cache-Control", "no-store");// không lưu response trong cache
+            exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");//yêu cầu ko tự đoán content type, thiết lập response header
             try {
                 checkOrigin(exchange);
                 dispatch(exchange);
@@ -81,11 +81,11 @@ public final class ApiRouter implements HttpHandler {
     }
 
     private void dispatch(HttpExchange exchange) throws IOException, SQLException {
-        List<String> allowed = new ArrayList<>();
+        List<String> allowed = new ArrayList<>();// các danh sách http request cho path phù hợp
         String path = exchange.getRequestURI().getRawPath();
         boolean exactRoute = routes.stream().anyMatch(route -> route.path().matcher("").groupCount() == 0
                 && route.path().matcher(path).matches());
-        for (Route route : routes) {
+        for (Route route : routes) {// tìm route phù hợp
             if (exactRoute && route.path().matcher("").groupCount() != 0) {
                 continue;
             }
@@ -111,7 +111,7 @@ public final class ApiRouter implements HttpHandler {
                 }
                 if (session != null) {
                     sessions.verifyCsrf(exchange, session);
-                }
+                }// xác minh csrf với phiên session 
             }
             route.action().run(exchange, match, session);
             return;
@@ -132,7 +132,7 @@ public final class ApiRouter implements HttpHandler {
                 || (site != null && !site.equals("same-origin") && !site.equals("none"))) {
             throw new ApiException(403, "ORIGIN_REJECTED", "Cross-origin requests are not permitted.");
         }
-    }
+    }//kiểm tra nguồn
 
     public static int id(String value) {
         try {
@@ -144,7 +144,7 @@ public final class ApiRouter implements HttpHandler {
             throw HttpJson.badRequest();
         }
     }
-
+// phân tích query string
     public static Map<String, String> query(HttpExchange exchange, java.util.Set<String> permitted) {
         Map<String, String> result = new LinkedHashMap<>();
         String raw = exchange.getRequestURI().getRawQuery();

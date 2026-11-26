@@ -33,19 +33,19 @@ public final class SessionManager implements AutoCloseable {
     }
 
     public synchronized void login(HttpExchange exchange, User user) {
-        purgeExpired();
+        purgeExpired();// xóa session hết hạn
         invalidate(exchange);
         if (sessions.size() >= MAX_SESSIONS) {
             throw new ApiException(503, "SESSION_CAPACITY", "Please try signing in later.");
         }
         String token = randomToken();
         Session session = new Session(user.getId(), user.getRole(), randomToken(), Instant.now().plus(lifetime));
-        sessions.put(token, session);
-        exchange.getResponseHeaders().add("Set-Cookie", cookie(token, lifetime.toSeconds()));
+        sessions.put(token, session);// lưu session vào map
+        exchange.getResponseHeaders().add("Set-Cookie", cookie(token, lifetime.toSeconds()));//trả về cho browser
         exchange.getResponseHeaders().set("X-CSRF-Token", session.csrfToken());
     }
 
-    public Session require(HttpExchange exchange) {
+    public Session require(HttpExchange exchange) {// kiểm tra coi sesion có tồn tại và còn hạn không
         String token = token(exchange);
         Session session = token == null ? null : sessions.get(token);
         if (session == null || !session.expiresAt().isAfter(Instant.now())) {
@@ -68,8 +68,8 @@ public final class SessionManager implements AutoCloseable {
     }
 
     public void logout(HttpExchange exchange) {
-        invalidate(exchange);
-        clearCookie(exchange);
+        invalidate(exchange);// xóa session khỏi bộ nhớ backend
+        clearCookie(exchange);//yêu cầu browser xóa cookie
     }
 
     private void invalidate(HttpExchange exchange) {
@@ -93,7 +93,7 @@ public final class SessionManager implements AutoCloseable {
             }
         }
         return value;
-    }
+    }// đọc cookie từ request
 
     private String randomToken() {
         byte[] bytes = new byte[32];
@@ -104,19 +104,19 @@ public final class SessionManager implements AutoCloseable {
     private String cookie(String value, long maxAge) {
         return COOKIE + "=" + value + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + maxAge
                 + (secure ? "; Secure" : "");
-    }
+    }// xây dựng cuỗi cookie
 
     private void clearCookie(HttpExchange exchange) {
         exchange.getResponseHeaders().add("Set-Cookie", cookie("", 0) + "; Expires=Thu, 01 Jan 1970 00:00:00 GMT");
-    }
+    }// xóa cookie
 
     public void purgeExpired() {
         Instant now = Instant.now();
         sessions.entrySet().removeIf(entry -> !entry.getValue().expiresAt().isAfter(now));
-    }
+    }//duyệt các sesion trong map và xóa các sesion hết hạn
 
     @Override
     public void close() {
         sessions.clear();
     }
-}
+}// xóa toàn bộ sesion đang lưu trong map

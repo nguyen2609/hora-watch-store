@@ -51,3 +51,4 @@ public final class AuthHandler {
         });
     }
 }
+//Register, login, logout, lấy user
